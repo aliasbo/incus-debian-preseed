@@ -1,0 +1,116 @@
+#!/bin/sh
+# Post-install script for the Beelink mini PC. Runs chrooted in the target
+# via: in-target /tmp/post-install.sh   (staged by preseed late_command)
+set -e
+
+# --- Item 2: sudo + EDITOR (drop-in only; never touch /etc/sudoers itself) -----
+echo '%sudo ALL=(ALL:ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-sudo-group
+echo 'Defaults:%sudo env_keep += "EDITOR"' >> /etc/sudoers.d/90-sudo-group
+chmod 0440 /etc/sudoers.d/90-sudo-group
+echo 'export EDITOR=/usr/bin/vi' >> /home/oalias/.bashrc
+
+# --- SSH key for oalias -------------------------------------------------------
+mv /home/oalias/.ssh/authorized_keys.new /home/oalias/.ssh/authorized_keys
+chmod 700 /home/oalias/.ssh
+chmod 600 /home/oalias/.ssh/authorized_keys
+chown -R oalias:oalias /home/oalias/.ssh
+
+# --- Item 3a: ensure the second disk is in the VG ------------------------------
+# partman-auto-lvm with guided_size_max already builds one VG over all disks.
+# This is a safety net: pvcreate + vgextend any disk that is not yet in vg0.
+for disk in /dev/sd? /dev/nvme?n?; do
+    [ -b "$disk" ] || continue
+    # skip disks already used by the VG or holding the running root
+    if pvs --noheadings -o pv_name 2>/dev/null | grep -q "^$disk"; then
+        continue
+    fi
+    if pvdisplay "$disk" >/dev/null 2>&1; then
+        vgextend vg0 "$disk" || true
+    else
+        # only touch whole disks that contain no partitions
+        if [ -z "$(lsblk -no NAME "$disk" | tail -n +2)" ]; then
+            pvcreate "$disk" && vgextend vg0 "$disk" || true
+        fi
+    fi
+done
+
+# --- Item 3b: bridge br0 via NetworkManager on the primary NIC ----------------
+# Interface name is detected dynamically (eno1 on the mini PC, ens18 on VMs).
+IFACE=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2; exit}')
+# keep ifupdown out of the way: only loopback, no physical NIC stanza
+cat > /etc/network/interfaces <<EOF
+source /etc/network/interfaces.d/*
+auto lo
+iface lo inet loopback
+EOF
+rm -f /etc/network/interfaces.d/br0
+# write NM connection profiles directly (nmcli needs a running daemon, which
+# does not exist inside the installer chroot)
+mkdir -p /etc/NetworkManager/system-connections
+cat > /etc/NetworkManager/system-connections/br0.nmconnection <<EOF
+[connection]
+id=br0
+type=bridge
+interface-name=br0
+autoconnect=true
+[bridge]
+stp=false
+[ipv4]
+method=auto
+[ipv6]
+method=auto
+EOF
+cat > "/etc/NetworkManager/system-connections/slave-$IFACE.nmconnection" <<EOF
+[connection]
+id=slave-$IFACE
+type=ethernet
+interface-name=$IFACE
+master=br0
+autoconnect=true
+[ipv4]
+method=disabled
+[ipv6]
+method=disabled
+EOF
+chmod 600 /etc/NetworkManager/system-connections/*.nmconnection
+# stop NM from auto-creating a "Wired connection 1" on the NIC, which would
+# grab the device (and the DHCP lease) instead of the bridge slave profile
+cat > /etc/NetworkManager/conf.d/99-no-auto-default.conf <<EOF
+[main]
+no-auto-default=*
+EOF
+
+# --- Item 3c: Incus + web UI from the Zabbly repo (as on 192.168.8.154) --------
+# neutralize the installer's cdrom apt source (it has no Release file in the
+# installed system and makes `apt-get update` exit 100)
+sed -i 's/^deb cdrom:/#deb cdrom:/' /etc/apt/sources.list
+mkdir -p /etc/apt/keyrings
+wget -qO- https://pkgs.zabbly.com/key.asc | gpg --batch --yes --dearmor -o /etc/apt/keyrings/zabbly.asc
+cat > /etc/apt/sources.list.d/zabbly-incus-stable.sources <<EOF
+Enabled: yes
+Types: deb
+URIs: https://pkgs.zabbly.com/incus/stable
+Suites: $(. /etc/os-release && echo "${VERSION_CODENAME}")
+Components: main
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/zabbly.asc
+EOF
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y incus incus-ui-canonical
+
+# chroot-safe: enable services (starting them needs a running systemd, so
+# defer the https_address setting to a oneshot unit at first boot)
+systemctl enable incus incus.socket
+cat > /etc/systemd/system/incus-setup.service <<'UNIT'
+[Unit]
+Description=Configure Incus HTTPS listener
+After=incus.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/incus config set core.https_address=:8443
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl enable incus-setup.service
+
+echo "post-install.sh completed OK"

@@ -1,0 +1,52 @@
+# Debian 13 unattended install for the Beelink mini PC
+
+## Files
+- `preseed.cfg` — installer answers (locale/keyboard/timezone from reference VM `incus-debian` 192.168.8.158: en_US.UTF-8, us/pc105, America/Denver; Debian 13.8)
+- `post-install.sh` — runs chrooted in the target; does sudoers/EDITOR, SSH key, LVM VG check, br0 bridge, Incus+Zabbly+web UI
+- `post-install.sh.b64` — base64 of the above, injected into the ISO (regenerate with `base64 -w0 post-install.sh > post-install.sh.b64` after editing)
+- `id_rsa_oab.pub` — copied from `~/.ssh/`; becomes oalias's authorized_keys
+- `make-usb.sh` — builds `debian-13-preseed-amd64-netinst.iso` and optionally dd's it to a USB stick
+
+## Usage (WSL on Windows 11)
+```sh
+cd ~/projects/incus-debian-preseed
+./make-usb.sh
+```
+This remasters the ISO (needs `xorriso`: `sudo zypper install xorriso`) and writes
+`debian-13-preseed-amd64-netinst.iso` to `C:\Users\oalia\Downloads\`.
+WSL cannot write USB devices directly — flash the ISO from Windows with
+**Rufus (DD mode)** or **Ventoy**, then boot the mini PC from the USB.
+The install runs unattended: `auto=true priority=critical file=/cdrom/preseed.cfg`
+is baked into the isolinux/grub menus, and `preseed.cfg`, `id_rsa_oab.pub`,
+`post-install.sh.b64` sit at the ISO root (verified after each build).
+
+## After install, verify on the mini PC
+```sh
+vgs                          # vg0 should span both disks
+ip -br link                  # br0 present with the NIC enslaved
+sudo -n true                 # as oalias: no password
+ssh -i ~/.ssh/id_rsa_oab oalias@<minipc-ip>
+curl -sk https://127.0.0.1:8443/ui/ | grep -o '<title>.*'   # Incus UI
+```
+
+## Notes / things to change
+- `preseed.cfg` has the SHA-512 hash of password `oalias` — replace with `openssl passwd -6 <yourpassword>` before real use.
+- Hostname is `minipc`, domain `lan`; installer network via DHCP.
+- LVM: `partman-auto-lvm/guided_size_max true` builds one VG (`vg0`) over ALL disks; `post-install.sh` additionally pvcreate/vgextend any whole disk not yet in the VG.
+- Bridge `br0` uses DHCP on the first non-loop interface, detected at install time (name not hardcoded).
+- If you edit `post-install.sh`, regenerate `post-install.sh.b64` and re-run `make-usb.sh`.
+
+## Status / handoff notes
+- Last fully verified install: VM 192.168.8.221 (br0 activated with IP on the
+  bridge, ens18 enslaved, incus on :8443, vg0 over 2 disks, 90-sudo-group present).
+- Fixes already baked into the ISO: gpg/ca-certificates in pkgsel, cdrom apt
+  source commented before apt update, grub-installer/bootdev=default,
+  partman disk list via early_command (space-separated), single late_command
+  with logging to /var/log/post-install.log, NM no-auto-default=* so no
+  "Wired connection 1" competes with the bridge slave, NM bridge profiles
+  written as .nmconnection files (nmcli unusable in installer chroot).
+- Passwords: root and oalias both use the $6$conchitos$... hash in preseed.cfg.
+- Known-good recipe values per trixie apbs04: method lvm, guided_size max,
+  choose_recipe atomic, bootdev default.
+- Open: nothing pending; mini PC (eno1 NIC) not yet installed. Run
+  `sudo incus admin init` after first boot.
