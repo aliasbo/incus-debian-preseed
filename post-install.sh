@@ -72,9 +72,18 @@ method=disabled
 [ipv6]
 method=disabled
 EOF
-chmod 600 /etc/NetworkManager/system-connections/*.nmconnection
-# stop NM from auto-creating a "Wired connection 1" on the NIC, which would
-# grab the device (and the DHCP lease) instead of the bridge slave profile
+chmod 600 /etc/NetworkManager/system-connections/*.nmconnection 2>/dev/null
+chmod 600 /etc/NetworkManager/system-connections/* 2>/dev/null
+# the installer leaves a "Wired connection 1" ethernet profile on disk, which
+# grabs the NIC (and the DHCP lease) instead of our bridge slave; remove every
+# ethernet profile that is not enslaved (no master=) to a bridge
+for f in /etc/NetworkManager/system-connections/*; do
+    [ -f "$f" ] || continue
+    if grep -q '^type=802-3-ethernet' "$f" && ! grep -q '^master=' "$f"; then
+        rm -f "$f"
+    fi
+done
+# also stop NM from auto-creating default wired profiles at runtime
 cat > /etc/NetworkManager/conf.d/99-no-auto-default.conf <<EOF
 [main]
 no-auto-default=*
