@@ -31,9 +31,14 @@ xorriso -osirrox on -indev "$SRC_ISO" -extract /boot/grub/grub.cfg "$WORK/grub.c
 
 # force auto-boot: stock ISO has "timeout 0" = wait forever for a keypress
 sed -i "s/^timeout 0/timeout 10/" "$WORK/isolinux.cfg"   # 1s, then boot default entry
-sed -i "s|^set theme=.*|set timeout=1\n&|" "$WORK/grub.cfg"  # grub: boot default in 1s
+sed -i "s|^set theme=.*|set timeout=1\nset default=1\n&|" "$WORK/grub.cfg"  # grub: 1s, text Install entry
+# default to the TEXT "Install" entry, not "Graphical install" (graphical menu
+# hangs/black-screens on some mini PC GPUs)
+sed -i "s/^default vesamenu.c32/default install/" "$WORK/isolinux.cfg"
 grep -q "^timeout 10" "$WORK/isolinux.cfg" || { echo "isolinux timeout patch failed"; exit 1; }
 grep -q "^set timeout=1" "$WORK/grub.cfg" || { echo "grub timeout patch failed"; exit 1; }
+grep -q "^default install" "$WORK/isolinux.cfg" || { echo "isolinux default patch failed"; exit 1; }
+grep -q "^set default=1" "$WORK/grub.cfg" || { echo "grub default patch failed"; exit 1; }
 
 # insert boot args before the "---" separator on every kernel line
 for f in "$WORK"/txt.cfg "$WORK"/gtk.cfg "$WORK"/adtxt.cfg "$WORK"/adgtk.cfg "$WORK"/adspk.cfg "$WORK"/adspkgtk.cfg "$WORK"/grub.cfg; do
