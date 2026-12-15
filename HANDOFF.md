@@ -37,8 +37,10 @@ curl -sk https://127.0.0.1:8443/ui/ | grep -o '<title>.*'   # Incus UI
 - If you edit `post-install.sh`, regenerate `post-install.sh.b64` and re-run `make-usb.sh`.
 
 ## Status / handoff notes
-- Last fully verified install: VM 192.168.8.221 (br0 activated with IP on the
-  bridge, ens18 enslaved, incus on :8443, vg0 over 2 disks, 90-sudo-group present).
+- Last fully verified install: VM 192.168.8.101 — br0 activated with DHCP IP on the
+  bridge, ens18 enslaved (br0-ens18), incus on :8443, vg0 over 2 disks,
+  90-sudo-group present, post-install.log OK. Cosmetic: an inactive 'Wired
+  connection 1' profile file remains on disk but is unbound (no device).
 - Fixes already baked into the ISO: gpg/ca-certificates in pkgsel, cdrom apt
   source commented before apt update, grub-installer/bootdev=default,
   partman disk list via early_command (space-separated), single late_command
