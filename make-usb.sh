@@ -16,7 +16,9 @@ WORK="$DIR/build"
 SRC_ISO="${1:-$DIR/debian-13.8.0-amd64-netinst.iso}"
 BASE="$(basename "$SRC_ISO" .iso)"
 OUT_ISO="/mnt/c/Users/oalia/Downloads/${BASE}-preseed.iso"
-BOOT_ARGS="auto=true priority=critical file=/cdrom/preseed.cfg"
+# acpi=off nomodeset: Beelink EQ6 kernel-panics during install without these
+# (persists into installed GRUB via d-i, which is desired on this hardware)
+BOOT_ARGS="auto=true priority=critical file=/cdrom/preseed.cfg acpi=off nomodeset"
 
 command -v xorriso >/dev/null || { echo "need xorriso: sudo zypper install xorriso"; exit 1; }
 [ -f "$SRC_ISO" ] || { echo "missing $SRC_ISO (copy it from /mnt/c/Users/oalia/Downloads/)"; exit 1; }
