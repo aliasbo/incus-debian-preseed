@@ -47,30 +47,39 @@ rm -f /etc/network/interfaces.d/br0
 # write NM connection profiles directly (nmcli needs a running daemon, which
 # does not exist inside the installer chroot)
 mkdir -p /etc/NetworkManager/system-connections
+# fixed UUIDs so the slave can reference the bridge via controller=
+BR0_UUID="595a1bbc-9091-3e01-8b3f-2fe5802ebb2c"
+SLAVE_UUID="054ff046-9cf3-4588-b794-8aef830927fb"
+# bridge profile (NM-native keyfile format, as written by nmtui)
 cat > /etc/NetworkManager/system-connections/br0.nmconnection <<EOF
 [connection]
 id=br0
+uuid=$BR0_UUID
 type=bridge
 interface-name=br0
-autoconnect=true
+
 [bridge]
 stp=false
+
 [ipv4]
 method=auto
+
 [ipv6]
 method=auto
 EOF
-cat > "/etc/NetworkManager/system-connections/slave-$IFACE.nmconnection" <<EOF
+# slave profile: controller= (not legacy master=) + port-type=bridge + [bridge-port]
+cat > "/etc/NetworkManager/system-connections/br0-$IFACE.nmconnection" <<EOF
 [connection]
-id=slave-$IFACE
+id=br0-$IFACE
+uuid=$SLAVE_UUID
 type=ethernet
+controller=$BR0_UUID
 interface-name=$IFACE
-master=br0
-autoconnect=true
-[ipv4]
-method=disabled
-[ipv6]
-method=disabled
+port-type=bridge
+
+[ethernet]
+
+[bridge-port]
 EOF
 chmod 600 /etc/NetworkManager/system-connections/*.nmconnection 2>/dev/null
 chmod 600 /etc/NetworkManager/system-connections/* 2>/dev/null
