@@ -12,8 +12,10 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 WORK="$DIR/build"
-SRC_ISO="$DIR/debian-13.8.0-amd64-netinst.iso"
-OUT_ISO="/mnt/c/Users/oalia/Downloads/debian-13-preseed-amd64-netinst.iso"
+# source ISO: pass as $1, default to the netinst in this directory
+SRC_ISO="${1:-$DIR/debian-13.8.0-amd64-netinst.iso}"
+BASE="$(basename "$SRC_ISO" .iso)"
+OUT_ISO="/mnt/c/Users/oalia/Downloads/${BASE}-preseed.iso"
 BOOT_ARGS="auto=true priority=critical file=/cdrom/preseed.cfg"
 
 command -v xorriso >/dev/null || { echo "need xorriso: sudo zypper install xorriso"; exit 1; }

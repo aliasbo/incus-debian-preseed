@@ -9,7 +9,8 @@ Zabbly repo on `:8443`.
 
 ```sh
 cd ~/projects/incus-debian-preseed
-./make-usb.sh        # builds ISO into C:\Users\oalia\Downloads\ (WSL)
+./make-usb.sh                          # netinst -> debian-13.8.0-amd64-netinst-preseed.iso
+./make-usb.sh debian-13.8.0-amd64-DVD-1.iso   # full DVD variant (offline packages)
 ```
 
 Flash `debian-13-preseed-amd64-netinst.iso` to a USB stick from Windows
