@@ -35,8 +35,18 @@ for disk in /dev/sd? /dev/nvme?n?; do
 done
 
 # --- Item 3b: bridge br0 via NetworkManager on the primary NIC ----------------
-# Interface name is detected dynamically (eno1 on the mini PC, ens18 on VMs).
-IFACE=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2; exit}')
+# Pick the wired NIC that has link (mini PC has 2x ethernet + 1x wireless;
+# VMs have ens18). type=1 means ethernet; carrier=1 means cable connected.
+IFACE=""
+for n in /sys/class/net/*; do
+    n=$(basename "$n")
+    [ "$n" = "lo" ] && continue
+    if [ "$(cat /sys/class/net/$n/type 2>/dev/null)" = "1" ] && [ "$(cat /sys/class/net/$n/carrier 2>/dev/null)" = "1" ]; then
+        IFACE=$n; break
+    fi
+done
+# fallback: first non-lo interface
+[ -n "$IFACE" ] || IFACE=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2; exit}')
 # keep ifupdown out of the way: only loopback, no physical NIC stanza
 cat > /etc/network/interfaces <<EOF
 source /etc/network/interfaces.d/*
