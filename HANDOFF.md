@@ -52,3 +52,16 @@ curl -sk https://127.0.0.1:8443/ui/ | grep -o '<title>.*'   # Incus UI
   choose_recipe atomic, bootdev default.
 - Open: nothing pending; mini PC (eno1 NIC) not yet installed. Run
   `sudo incus admin init` after first boot.
+
+## Mini PC (Beelink EQ6) — manual install at 192.168.8.119 (was .10)
+- Real hardware needed `acpi=off nomodeset` (kernel panics otherwise) — now
+  baked into ISO boot args.
+- NICs: eno1 (cabled), enp5s0, wlp3s0. netcfg preseed pins eno1; bridge port
+  detection uses ethernet type + carrier.
+- Manual install used VG `minipc-vg` with separate root/var/swap/srv LVs; the
+  preseed `atomic` recipe makes a single root LV in `vg0` — both valid, test
+  box keeps atomic. Second disk added via pvcreate+vgextend (post-install.sh
+  safety net does the same).
+- gpg/ca-certificates were missing on minimal installs — already in pkgsel.
+- Final state verified: br0 activated (eno1 slave), incus 7.7 on :8443,
+  vg0/minipc-vg 2 PVs, 90-sudo-group drop-in, authorized_keys present.
