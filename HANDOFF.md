@@ -90,3 +90,8 @@ Next test: trixie-backports kernel (6.14+) with acpi_osi=Windows nomodeset.
 - 7.3.4 + acpi=noirq + blacklist test also froze (no trace flushed; hard hang).
   kernel.hardlockup_panic=1 added so hard lockups also auto-reboot now.
   GRUB default restored to 6.12.121 + acpi=off nomodeset.
+- OVERNIGHT SOAK IN PROGRESS (started 2026-12-16 17:39 MST): kernel 7.3.4 +
+  `acpi_osi=Windows idle=poll amd_pstate=active`, amdgpu loaded, ACPI on.
+  27+ min clean at last check, 0 lockups. Check uptime + `journalctl -b -p err..emerg`
+  tomorrow before declaring it the fix. If clean, candidate minimal fix is
+  v7 + `acpi_osi=Windows idle=poll`; then set as GRUB default.
