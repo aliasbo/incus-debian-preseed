@@ -65,3 +65,14 @@ curl -sk https://127.0.0.1:8443/ui/ | grep -o '<title>.*'   # Incus UI
 - gpg/ca-certificates were missing on minimal installs — already in pkgsel.
 - Final state verified: br0 activated (eno1 slave), incus 7.7 on :8443,
   vg0/minipc-vg 2 PVs, 90-sudo-group drop-in, authorized_keys present.
+
+## EQ6 stability investigation (Dec 2026)
+Two independent lockup signatures observed on kernel 6.12.121 with ACPI on:
+1. amdgpu DM spinlock deadlock (dm_atomic_destroy_state -> _raw_spin_lock_irqsave)
+   when amdgpu is loaded; nomodeset prevents this one.
+2. io_uring worker deadlock (__io_commit_cqring_flush -> __wake_up -> spin_lock)
+   + "BUG: Bad page state" memory corruption, seen even with nomodeset.
+BIOS: AZW EQ/EQ, FP7T108 04/07/2026; ACPI BIOS Error EC0 symbol (harmless).
+Only `acpi=off nomodeset` has been stable across all tests. acpi_osi=Windows
+mitigates the EC0 warning but does not stop the freezes.
+Next test: trixie-backports kernel (6.14+) with acpi_osi=Windows nomodeset.
