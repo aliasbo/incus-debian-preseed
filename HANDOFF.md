@@ -87,3 +87,6 @@ Next test: trixie-backports kernel (6.14+) with acpi_osi=Windows nomodeset.
 - Result so far: kernel 7.3.4 + acpi=off nomodeset boots; 7.3.4 with
   acpi_osi=Windows nomodeset froze (machine unreachable). Conclusion pending
   longer soak; default remains acpi=off nomodeset.
+- 7.3.4 + acpi=noirq + blacklist test also froze (no trace flushed; hard hang).
+  kernel.hardlockup_panic=1 added so hard lockups also auto-reboot now.
+  GRUB default restored to 6.12.121 + acpi=off nomodeset.
