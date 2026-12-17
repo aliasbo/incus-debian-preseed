@@ -76,3 +76,14 @@ BIOS: AZW EQ/EQ, FP7T108 04/07/2026; ACPI BIOS Error EC0 symbol (harmless).
 Only `acpi=off nomodeset` has been stable across all tests. acpi_osi=Windows
 mitigates the EC0 warning but does not stop the freezes.
 Next test: trixie-backports kernel (6.14+) with acpi_osi=Windows nomodeset.
+
+## EQ6 safe-boot automation (applied on minipc 192.168.8.119)
+- /etc/sysctl.d/99-panic.conf: kernel.panic=10, kernel.softlockup_panic=1,
+  kernel.hung_task_panic=1 -> any panic/lockup auto-reboots in 10s.
+- GRUB default = kernel 6.12.121 with `quiet acpi=off nomodeset` (known stable).
+- Test a different kernel safely with one-shot boot:
+  `sudo grub-reboot "Advanced options for Debian GNU/Linux>Debian GNU/Linux, with Linux 7.3.4-amd64" && sudo reboot`
+  -> boots it once, then falls back to the safe default (also after auto-reboot).
+- Result so far: kernel 7.3.4 + acpi=off nomodeset boots; 7.3.4 with
+  acpi_osi=Windows nomodeset froze (machine unreachable). Conclusion pending
+  longer soak; default remains acpi=off nomodeset.
