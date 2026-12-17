@@ -95,3 +95,10 @@ Next test: trixie-backports kernel (6.14+) with acpi_osi=Windows nomodeset.
   27+ min clean at last check, 0 lockups. Check uptime + `journalctl -b -p err..emerg`
   tomorrow before declaring it the fix. If clean, candidate minimal fix is
   v7 + `acpi_osi=Windows idle=poll`; then set as GRUB default.
+
+## EQ6 FIX FOUND (2026-12-17): v7 kernel + idle=poll
+Overnight soak: 22h57m uptime, 0 lockups, on kernel 7.3.4 (trixie-backports) with
+`acpi_osi=Windows idle=poll amd_pstate=active`, ACPI fully on, amdgpu loaded.
+Now the GRUB default on minipc. Key ingredient vs earlier freezes: idle=poll
+(never enter idle states). Minimal variant to verify: v7 + acpi_osi=Windows
++ idle=poll without amd_pstate=active.
