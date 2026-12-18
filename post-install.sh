@@ -141,4 +141,22 @@ WantedBy=multi-user.target
 UNIT
 systemctl enable incus-setup.service
 
+# --- EQ6 stability fix: backports v7 kernel + idle=poll boot params -------------
+# The 6.12 installer/stock kernel freezes this machine with ACPI on (amdgpu and
+# io_uring lockups). Kernel 7.x + `acpi_osi=Windows idle=poll` was stable 22h+.
+echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
+apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq -t trixie-backports linux-image-amd64
+sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet acpi_osi=Windows idle=poll"/' /etc/default/grub
+sed -i 's/^GRUB_DEFAULT=.*/GRUB_DEFAULT=0/' /etc/default/grub   # newest kernel (7.x) first
+update-grub
+# auto-reboot 10s after any panic/lockup
+cat > /etc/sysctl.d/99-panic.conf <<'EOF'
+kernel.panic=10
+kernel.softlockup_panic=1
+kernel.hung_task_panic=1
+kernel.hardlockup_panic=1
+EOF
+sysctl --system >/dev/null
+
 echo "post-install.sh completed OK"

@@ -106,3 +106,10 @@ Now the GRUB default on minipc. Key ingredient vs earlier freezes: idle=poll
   idle=poll` alone — 21+ min clean, 0 lockups, past the 15-min freeze threshold.
   amd_pstate=active and nomodeset are NOT needed. This is now the GRUB default
   on minipc. FINAL EQ6 FIX: trixie-backports v7 kernel + `acpi_osi=Windows idle=poll`.
+
+## ISO updated for the EQ6 fix (2026-12-17)
+post-install.sh now: installs trixie-backports v7 kernel, sets
+GRUB_CMDLINE_LINUX_DEFAULT="quiet acpi_osi=Windows idle=poll" (GRUB_DEFAULT=0 ->
+newest kernel), writes /etc/sysctl.d/99-panic.conf (auto-reboot on panic/lockup).
+Installer boot args keep `acpi=off nomodeset` (needed by the 6.12 installer
+kernel on this hardware); the installed system boots v7 with the stable params.
