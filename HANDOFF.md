@@ -102,3 +102,7 @@ Overnight soak: 22h57m uptime, 0 lockups, on kernel 7.3.4 (trixie-backports) wit
 Now the GRUB default on minipc. Key ingredient vs earlier freezes: idle=poll
 (never enter idle states). Minimal variant to verify: v7 + acpi_osi=Windows
 + idle=poll without amd_pstate=active.
+- Minimal variant CONFIRMED (2026-12-17): v7 kernel (7.3.4) + `acpi_osi=Windows
+  idle=poll` alone — 21+ min clean, 0 lockups, past the 15-min freeze threshold.
+  amd_pstate=active and nomodeset are NOT needed. This is now the GRUB default
+  on minipc. FINAL EQ6 FIX: trixie-backports v7 kernel + `acpi_osi=Windows idle=poll`.
